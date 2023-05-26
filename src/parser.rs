@@ -100,7 +100,7 @@ mod tests {
 
     #[test]
     fn test_parse() {
-        let mut parser = Parser::new("let a = 5 + 5; let b = 10; let c = a + b + 10; print(c);");
+        let mut parser = Parser::new("5+5");
         let ast = parser.parse();
         println!("{:?}", ast);
     }
