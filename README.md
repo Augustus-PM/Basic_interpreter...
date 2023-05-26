@@ -1,1 +1,3 @@
 # Basic_interpreter...
+
+# rust was written to create a simple language structure with a simple parser, lexer, ast, interpreter
