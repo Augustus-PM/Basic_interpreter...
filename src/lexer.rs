@@ -1,10 +1,14 @@
+use std::str::Chars;
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum TokenType {
     Integer,
+    Identifier,
     Plus,
     Minus,
     Mul,
     Div,
+    Assign,
     LParen,
     RParen,
     EOF,
@@ -25,25 +29,22 @@ impl Token {
 // Lexer
 
 pub struct Lexer<'a> {
-    input: &'a str,
-    position: usize,
+    chars: Chars<'a>,
     current_char: Option<char>,
 }
 
 impl<'a> Lexer<'a> {
     pub fn new(input: &'a str) -> Self {
-        let mut lexer = Lexer {
-            input,
-            position: 0,
-            current_char: None,
-        };
-        lexer.current_char = lexer.input.chars().nth(lexer.position);
-        lexer
+        let mut chars = input.chars();
+        let current_char = chars.next();
+        Lexer {
+            chars,
+            current_char,
+        }
     }
 
     fn advance(&mut self) {
-        self.position += 1;
-        self.current_char = self.input.chars().nth(self.position);
+        self.current_char = self.chars.next();
     }
 
     fn skip_whitespace(&mut self) {
@@ -56,10 +57,10 @@ impl<'a> Lexer<'a> {
         }
     }
 
-    fn integer(&mut self) -> String {
+    fn take_while(&mut self, predicate: fn(char) -> bool) -> String {
         let mut result = String::new();
         while let Some(ch) = self.current_char {
-            if ch.is_digit(10) {
+            if predicate(ch) {
                 result.push(ch);
                 self.advance();
             } else {
@@ -69,46 +70,35 @@ impl<'a> Lexer<'a> {
         result
     }
 
-    pub fn next_token(&mut self) -> Token {
-        while let Some(ch) = self.current_char {
-            if ch.is_whitespace() {
-                self.skip_whitespace();
-                continue;
-            }
+    pub fn next_token(&mut self) -> Result<Token, String> {
+        self.skip_whitespace();
 
-            if ch.is_digit(10) {
-                return Token::new(TokenType::Integer, self.integer());
-    }
+        let ch = match self.current_char {
+            Some(ch) => ch,
+            None => return Ok(Token::new(TokenType::EOF, String::new())),
+        };
 
-            match ch {
-            '+' => {
-                self.advance();
-                    return Token::new(TokenType::Plus, "+".to_string());
-                },
-            '-' => {
-                self.advance();
-                    return Token::new(TokenType::Minus, "-".to_string());
-                },
-            '*' => {
-                self.advance();
-                    return Token::new(TokenType::Mul, "*".to_string());
-                },
-            '/' => {
-                self.advance();
-                    return Token::new(TokenType::Div, "/".to_string());
-                },
-            '(' => {
-                self.advance();
-                    return Token::new(TokenType::LParen, "(".to_string());
-                },
-            ')' => {
-                self.advance();
-                    return Token::new(TokenType::RParen, ")".to_string());
-                },
-                _ => panic!("Unexpected character: {}", ch),
+        if ch.is_ascii_digit() {
+            let value = self.take_while(|c| c.is_ascii_digit());
+            return Ok(Token::new(TokenType::Integer, value));
         }
-    }
 
-        Token::new(TokenType::EOF, "".to_string())
+        if ch.is_alphabetic() || ch == '_' {
+            let value = self.take_while(|c| c.is_alphanumeric() || c == '_');
+            return Ok(Token::new(TokenType::Identifier, value));
+        }
+
+        let token_type = match ch {
+            '+' => TokenType::Plus,
+            '-' => TokenType::Minus,
+            '*' => TokenType::Mul,
+            '/' => TokenType::Div,
+            '=' => TokenType::Assign,
+            '(' => TokenType::LParen,
+            ')' => TokenType::RParen,
+            _ => return Err(format!("Unexpected character: {}", ch)),
+        };
+        self.advance();
+        Ok(Token::new(token_type, ch.to_string()))
     }
 }

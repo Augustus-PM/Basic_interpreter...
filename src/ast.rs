@@ -1,6 +1,8 @@
 #[derive(Debug, Clone)]
 pub enum AstNode {
     Integer(i32),
+    Variable(String),
+    Assign(String, Box<AstNode>),
     UnaryOp(UnaryOp, Box<AstNode>),
     BinaryOp(BinaryOp, Box<AstNode>, Box<AstNode>),
 }
